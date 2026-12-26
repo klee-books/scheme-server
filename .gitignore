@@ -1,0 +1,17 @@
+# Node dependencies
+node_modules/
+
+# Generated Chibi runtime
+chibi/
+
+# Chibi source checkout
+chibi-scheme/
+
+# Deployment output
+dist/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
