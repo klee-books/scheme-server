@@ -39,7 +39,7 @@ jobs:
           mkdir -p chibi-scheme/lib/klee
           cp src/chibi/exceptions.sld chibi-scheme/lib/klee/
           cp src/chibi/exception.c chibi-scheme/lib/klee/
-          git -C chibi-scheme add -N lib/klee/exception.sld
+          git -C chibi-scheme add -N lib/klee/exceptions.sld
 
       - name: Configure Chibi build
         working-directory: chibi-scheme
