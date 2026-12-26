@@ -2,5 +2,5 @@
   (export
    exception-source
    set-port-source-name!)
-  (import (chibi))
+  (import (scheme base))
   (include-shared "exception"))
