@@ -28,20 +28,22 @@ function parseSubmissionOutput(output, sourceFile) {
         ] = JSON.parse(line.slice(ERROR_PREFIX.length));
 
         errorReport.push({
-            errorCode,
-            message,
+            errorCode: message,
+            message: irritants.length
+                ? `${message}: ${irritants.map(value => `\`${value}\``).join(", ")}`
+                : message,
             explanation: irritants
                 .map(value => `\`${value}\``)
                 .join(", "),
             sourceFile: sourceFile === null
                 ? null
                 : reportedSourceFile === false
-                    ? undefined
+                    ? null
                     : reportedSourceFile,
-            startLine: startLine === false ? undefined : startLine,
-            startPosition: undefined,
-            endLine: undefined,
-            endPosition: undefined
+            startLine: startLine === false ? null : startLine,
+            startPosition: null,
+            endLine: startLine === false ? null : startLine,
+            endPosition: null
         });
     }
 

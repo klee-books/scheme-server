@@ -60,6 +60,8 @@
 (define (evaluate-input source source-file)
   (let ((in (open-input-string source)))
     (port-source?-set! in #t)
+    (if (string? source-file)
+      (set-port-source-name! in source-file))
     (when source-file
       (set-port-source-name! in source-file))
     (let loop ()
