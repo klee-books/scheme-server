@@ -3,6 +3,27 @@
 import { initialize as initializeScheme } from "./src/scheme-server.js";
 
 export async function initialize(filepath, vfs) {
+    // Syntax-only initialization, used by readers.
+    if (vfs === null) {
+        return {
+            errorReport: [],
+
+            do() {
+                throw new Error(
+                    "Cannot evaluate Scheme without an initialized VFS."
+                );
+            },
+
+            highlight(source) {
+                return source;
+            }
+        };
+    }
+
+    if (!vfs) {
+        throw new TypeError("initialize requires a VFS or null.");
+    }
+
     const source = new TextDecoder().decode(vfs.readFile(filepath));
 
     const scheme = await initializeScheme(vfs);
