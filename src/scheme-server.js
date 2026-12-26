@@ -63,21 +63,13 @@ const program = `
             (newline))))))
 
 (define (evaluate-input source source-file)
-  (let ((in
-         (if source-file
-             (open-input-file source-file)
-             (open-input-string source))))
+  (let ((in (open-input-string source)))
     (port-source?-set! in #t)
-    (dynamic-wind
-      (lambda () #f)
-      (lambda ()
-        (let loop ()
-          (let ((expr (read in)))
-            (unless (eof-object? expr)
-              (evaluate-expression expr)
-              (loop)))))
-      (lambda ()
-        (close-input-port in)))))
+    (let loop ()
+      (let ((expr (read in)))
+        (unless (eof-object? expr)
+          (evaluate-expression expr)
+          (loop))))))
 
 (define (evaluate-submission source source-file)
   (guard (ex
