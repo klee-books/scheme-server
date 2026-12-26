@@ -14,6 +14,7 @@ const program = `
         (chibi emscripten))
 
 (define repl-environment (interaction-environment))
+(define undefined-value (if #f))
 
 (define (evaluate-expression expr)
   (guard (ex
@@ -22,7 +23,7 @@ const program = `
            (write ex)
            (newline)))
     (let ((result (eval expr repl-environment)))
-      (unless (eq? result undefined)
+      (unless (eq? result undefined-value)
         (write result)
         (newline)))))
 
