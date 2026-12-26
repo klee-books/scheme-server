@@ -25,9 +25,11 @@ const program = `
            (write ex)
            (newline)))
     (let ((result (eval expr repl-environment)))
-      (unless (eq? result undefined-value)
-        (write result)
-        (newline)))))
+      (if (eq? result undefined-value)
+          (newline)
+          (begin
+            (write result)
+            (newline))))))
 
 (define (evaluate-input source)
   (let ((in (open-input-string source)))
