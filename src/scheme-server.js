@@ -5,89 +5,9 @@ import { mountVFS } from "./vfs.js";
 const __dirname = new URL(".", import.meta.url).pathname;
 const ERROR_PREFIX = "__KLEE_SCHEME_ERROR__";
 
-const program = `
-(import (scheme base)
-        (scheme read)
-        (scheme write)
-        (scheme file)
-        (scheme eval)
-        (scheme repl)
-        (chibi ast)
-        (chibi json)
-        (chibi emscripten))
-
-(define repl-environment (interaction-environment))
-
-(define undefined-value
-  (eval '(define scheme-server-internal-sentinel 0)
-        repl-environment))
-
-(define (object->string obj)
-  (let ((out (open-output-string)))
-    (write obj out)
-    (get-output-string out)))
-
-(define (emit-error ex)
-  (let* ((kind (exception-kind ex))
-         (message (exception-message ex))
-         (irritants (exception-irritants ex))
-         (source (exception-source ex))
-         (filename
-          (if (and (pair? source) (string? (car source)))
-              (car source)
-              'null))
-         (line
-          (if (and (pair? source) (integer? (cdr source)))
-              (cdr source)
-              'null)))
-    (display "${ERROR_PREFIX}")
-    (display
-     (json->string
-      (vector
-       (if (symbol? kind) (symbol->string kind) (object->string kind))
-       (if (string? message) message (object->string message))
-       (if (null? irritants) "" (object->string irritants))
-       filename
-       line)))
-    (newline)))
-
-(define (evaluate-expression expr)
-  (guard (ex
-          (else
-           (emit-error ex)))
-    (let ((result (eval expr repl-environment)))
-      (if (eq? result undefined-value)
-          (newline)
-          (begin
-            (write result)
-            (newline))))))
-
-(define (evaluate-input source source-file)
-  (let ((in (open-input-string source)))
-    (port-source?-set! in #t)
-    (let loop ()
-      (let ((expr (read in)))
-        (unless (eof-object? expr)
-          (evaluate-expression expr)
-          (loop))))))
-
-(define (evaluate-submission source source-file)
-  (guard (ex
-          (else
-           (emit-error ex)))
-    (evaluate-input source source-file)))
-
-(define (repl-loop)
-  (wait-on-event!)
-  (evaluate-submission
-   (string-eval-script "Module.schemeInput")
-   (string-eval-script "Module.schemeSourceFile"))
-  (eval-script! "Module.schemeServerComplete()")
-  (repl-loop))
-
-(eval-script! "Module.schemeServerReady()")
-(repl-loop)
-`;
+const program = await (await fetch(
+    new URL("./bridge.scm", import.meta.url)
+)).text();
 
 function parseSubmissionOutput(output, sourceFile) {
     const errorReport = [];
@@ -102,7 +22,7 @@ function parseSubmissionOutput(output, sourceFile) {
         const [
             errorCode,
             message,
-            explanation,
+            irritants,
             reportedSourceFile,
             startLine
         ] = JSON.parse(line.slice(ERROR_PREFIX.length));
@@ -110,13 +30,15 @@ function parseSubmissionOutput(output, sourceFile) {
         errorReport.push({
             errorCode,
             message,
-            explanation,
+            explanation: irritants
+                .map(value => `\`${value}\``)
+                .join(", "),
             sourceFile: sourceFile === null
                 ? null
-                : reportedSourceFile === null
+                : reportedSourceFile === false
                     ? undefined
                     : reportedSourceFile,
-            startLine: startLine === null ? undefined : startLine,
+            startLine: startLine === false ? undefined : startLine,
             startPosition: undefined,
             endLine: undefined,
             endPosition: undefined
@@ -274,7 +196,9 @@ export async function initialize(vfs) {
             }
 
             if (sourceFile !== null && typeof sourceFile !== "string") {
-                throw new TypeError("Scheme source filename must be a string or null.");
+                throw new TypeError(
+                    "Scheme source filename must be a string or null."
+                );
             }
 
             if (pendingSubmission) {

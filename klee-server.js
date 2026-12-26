@@ -28,10 +28,10 @@ export async function initialize(filepath, vfs) {
     const source = new TextDecoder().decode(vfs.readFile(filepath));
 
     const scheme = await initializeScheme(vfs);
-    const initializationResult = await scheme.do(source);
+    const initializationResult = await scheme.do(source, filepath);
 
     return {
-        errorReport: [],
+        errorReport: initializationResult.errorReport,
         initializationResult,
 
         do(line) {
