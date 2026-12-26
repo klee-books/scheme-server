@@ -3,6 +3,7 @@
 import { mountVFS } from "./vfs.js";
 
 const __dirname = new URL(".", import.meta.url).pathname;
+const ERROR_PREFIX = "__KLEE_SCHEME_ERROR__";
 
 const program = `
 (import (scheme base)
@@ -11,19 +12,49 @@ const program = `
         (scheme file)
         (scheme eval)
         (scheme repl)
+        (chibi ast)
+        (chibi json)
         (chibi emscripten))
 
 (define repl-environment (interaction-environment))
+
 (define undefined-value
   (eval '(define scheme-server-internal-sentinel 0)
         repl-environment))
 
+(define (object->string obj)
+  (let ((out (open-output-string)))
+    (write obj out)
+    (get-output-string out)))
+
+(define (emit-error ex)
+  (let* ((kind (exception-kind ex))
+         (message (exception-message ex))
+         (irritants (exception-irritants ex))
+         (source (exception-source ex))
+         (filename
+          (if (and (pair? source) (string? (car source)))
+              (car source)
+              'null))
+         (line
+          (if (and (pair? source) (integer? (cdr source)))
+              (cdr source)
+              'null)))
+    (display "${ERROR_PREFIX}")
+    (display
+     (json->string
+      (vector
+       (if (symbol? kind) (symbol->string kind) (object->string kind))
+       (if (string? message) message (object->string message))
+       (if (null? irritants) "" (object->string irritants))
+       filename
+       line)))
+    (newline)))
+
 (define (evaluate-expression expr)
   (guard (ex
           (else
-           (display "Error: ")
-           (write ex)
-           (newline)))
+           (emit-error ex)))
     (let ((result (eval expr repl-environment)))
       (if (eq? result undefined-value)
           (newline)
@@ -31,31 +62,80 @@ const program = `
             (write result)
             (newline))))))
 
-(define (evaluate-input source)
-  (let ((in (open-input-string source)))
-    (let loop ()
-      (let ((expr (read in)))
-        (unless (eof-object? expr)
-          (evaluate-expression expr)
-          (loop))))))
+(define (evaluate-input source source-file)
+  (let ((in
+         (if source-file
+             (open-input-file source-file)
+             (open-input-string source))))
+    (port-source?-set! in #t)
+    (dynamic-wind
+      (lambda () #f)
+      (lambda ()
+        (let loop ()
+          (let ((expr (read in)))
+            (unless (eof-object? expr)
+              (evaluate-expression expr)
+              (loop)))))
+      (lambda ()
+        (close-input-port in)))))
 
-(define (evaluate-submission source)
+(define (evaluate-submission source source-file)
   (guard (ex
           (else
-           (display "Error: ")
-           (write ex)
-           (newline)))
-    (evaluate-input source)))
+           (emit-error ex)))
+    (evaluate-input source source-file)))
 
 (define (repl-loop)
   (wait-on-event!)
-  (evaluate-submission (string-eval-script "Module.schemeInput"))
+  (evaluate-submission
+   (string-eval-script "Module.schemeInput")
+   (string-eval-script "Module.schemeSourceFile"))
   (eval-script! "Module.schemeServerComplete()")
   (repl-loop))
 
 (eval-script! "Module.schemeServerReady()")
 (repl-loop)
 `;
+
+function parseSubmissionOutput(output, sourceFile) {
+    const errorReport = [];
+    const resultLines = [];
+
+    for (const line of output.join("\n").split("\n")) {
+        if (!line.startsWith(ERROR_PREFIX)) {
+            resultLines.push(line);
+            continue;
+        }
+
+        const [
+            errorCode,
+            message,
+            explanation,
+            reportedSourceFile,
+            startLine
+        ] = JSON.parse(line.slice(ERROR_PREFIX.length));
+
+        errorReport.push({
+            errorCode,
+            message,
+            explanation,
+            sourceFile: sourceFile === null
+                ? null
+                : reportedSourceFile === null
+                    ? undefined
+                    : reportedSourceFile,
+            startLine: startLine === null ? undefined : startLine,
+            startPosition: undefined,
+            endLine: undefined,
+            endPosition: undefined
+        });
+    }
+
+    return {
+        result: resultLines.join("\n"),
+        errorReport
+    };
+}
 
 async function loadChibi() {
     if (typeof process !== "undefined" && process.versions?.node) {
@@ -160,10 +240,12 @@ export async function initialize(vfs) {
                 const submission = pendingSubmission;
                 pendingSubmission = null;
 
-                submission.resolve({
-                    result: submission.output.join("\n"),
-                    errorReport: []
-                });
+                submission.resolve(
+                    parseSubmissionOutput(
+                        submission.output,
+                        submission.sourceFile
+                    )
+                );
             };
         },
 
@@ -194,9 +276,13 @@ export async function initialize(vfs) {
     runtime.FS.chdir("/klee");
 
     return {
-        do(source) {
+        do(source, sourceFile = null) {
             if (typeof source !== "string") {
                 throw new TypeError("Scheme source must be a string.");
+            }
+
+            if (sourceFile !== null && typeof sourceFile !== "string") {
+                throw new TypeError("Scheme source filename must be a string or null.");
             }
 
             if (pendingSubmission) {
@@ -206,11 +292,13 @@ export async function initialize(vfs) {
             return new Promise((resolve, reject) => {
                 pendingSubmission = {
                     output: [],
+                    sourceFile,
                     resolve,
                     reject
                 };
 
                 runtime.schemeInput = source;
+                runtime.schemeSourceFile = sourceFile ?? false;
                 runtime.resume();
             });
         }
