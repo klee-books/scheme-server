@@ -14,7 +14,9 @@ const program = `
         (chibi emscripten))
 
 (define repl-environment (interaction-environment))
-(define undefined-value (if #f))
+(define undefined-value
+  (eval '(define scheme-server-internal-sentinel 0)
+        repl-environment))
 
 (define (evaluate-expression expr)
   (guard (ex
