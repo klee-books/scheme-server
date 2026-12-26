@@ -35,7 +35,7 @@
           (if (and (pair? source) (integer? (cdr source)))
               (cdr source)
               #f)))
-    (display "${ERROR_PREFIX}")
+    (display "__KLEE_SCHEME_ERROR__")
     (display
      (json->string
       (vector
