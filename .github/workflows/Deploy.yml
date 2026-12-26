@@ -36,10 +36,10 @@ jobs:
 
       - name: Add Scheme server exception module to Chibi build
         run: |
-          mkdir -p chibi-scheme/lib/klee
-          cp src/chibi/exceptions.sld chibi-scheme/lib/klee/
-          cp src/chibi/exception.c chibi-scheme/lib/klee/
-          git -C chibi-scheme add -N lib/klee/exceptions.sld
+          mkdir -p chibi-scheme/lib/chibi
+          cp src/chibi/exceptions.sld chibi-scheme/lib/chibi/
+          cp src/chibi/exception.c chibi-scheme/lib/chibi/
+          git -C chibi-scheme add -N lib/chibi/exceptions.sld
 
       - name: Configure Chibi build
         working-directory: chibi-scheme
@@ -52,7 +52,7 @@ jobs:
         working-directory: chibi-scheme
         run: |
           make -B js \
-            CHIBI_GENSTATIC='$(CHIBI) -q tools/chibi-genstatic $(FEATURES) -c lib/klee/exception.c'
+            CHIBI_GENSTATIC='$(CHIBI) -q tools/chibi-genstatic $(FEATURES) -c lib/chibi/exception.c'
 
       - name: Assemble deployment
         run: |
