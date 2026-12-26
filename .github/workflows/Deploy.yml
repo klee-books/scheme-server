@@ -37,7 +37,7 @@ jobs:
       - name: Add Scheme server exception module to Chibi build
         run: |
           mkdir -p chibi-scheme/lib/klee
-          cp src/chibi/exception.sld chibi-scheme/lib/klee/
+          cp src/chibi/exceptions.sld chibi-scheme/lib/klee/
           cp src/chibi/exception.c chibi-scheme/lib/klee/
           git -C chibi-scheme add -N lib/klee/exception.sld
 
