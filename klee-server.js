@@ -1,6 +1,7 @@
 // klee-server.js
 
 import { initialize as initializeScheme } from "./src/scheme-server.js";
+import { highlight } from "./src/scheme-highlighter.js";
 
 export async function initialize(filepath, vfs) {
     // Syntax-only initialization, used by readers.
@@ -15,7 +16,7 @@ export async function initialize(filepath, vfs) {
             },
 
             highlight(source) {
-                return source;
+                return highlight(source);
             }
         };
     }
@@ -38,7 +39,7 @@ export async function initialize(filepath, vfs) {
         },
 
         highlight(source) {
-            return source;
+            return highlight(source);
         }
     };
 }
