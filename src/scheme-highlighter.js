@@ -150,6 +150,13 @@ export function highlight(source) {
 
     let output = "";
     let i = 0;
+    const bracketStack = [];
+
+    const bracketPairs = {
+        ")": "(",
+        "]": "[",
+        "}": "{"
+    };
 
     while (i < source.length) {
         const start = i;
@@ -195,7 +202,28 @@ export function highlight(source) {
 
         // Delimiters and quote syntax.
         if ("()[]{}".includes(char)) {
-            output += span("punctuation", char);
+            let className;
+
+            if ("([{".includes(char)) {
+                className = `bracket-${bracketStack.length % 3}`;
+
+                bracketStack.push({
+                    character: char,
+                    color: className
+                });
+            } else {
+                const expected = bracketPairs[char];
+                const top = bracketStack.at(-1);
+
+                if (top && top.character === expected) {
+                    className = top.color;
+                    bracketStack.pop();
+                } else {
+                    className = `bracket-${bracketStack.length % 3}`;
+                }
+            }
+
+            output += span(className, char);
             i++;
             continue;
         }
