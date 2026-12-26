@@ -6,7 +6,7 @@
         (scheme repl)
         (chibi ast)
         (chibi json)
-        (klee exception)
+        (chibi exceptions)
         (chibi emscripten))
 
 (define repl-environment (interaction-environment))
