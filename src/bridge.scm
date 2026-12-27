@@ -32,9 +32,7 @@
               (loop (cdr frames)))))))
 
 (define (emit-error-data kind message irritants source trace)
-  (let* ((source
-          (or source (stack-trace-source trace)))
-         (filename
+  (let* ((filename
           (if (and (pair? source) (string? (car source)))
               (car source)
               #f))
@@ -83,7 +81,6 @@
          (vector-ref outcome 2)
          (vector-ref outcome 3)
          (or (vector-ref outcome 4)
-             (stack-trace-source (vector-ref outcome 5))
              (and (string? source-file)
                   (cons source-file source-line)))
          (vector-ref outcome 5))
