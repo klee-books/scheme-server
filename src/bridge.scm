@@ -62,7 +62,7 @@
    (exception-source ex)
    (current-stack-trace)))
 
-(define (evaluate-expression expr)
+(define (evaluate-expression expr source-file source-line)
   (let ((outcome
          (guard (ex
                  (else
@@ -82,7 +82,10 @@
          (vector-ref outcome 1)
          (vector-ref outcome 2)
          (vector-ref outcome 3)
-         (vector-ref outcome 4)
+         (or (vector-ref outcome 4)
+             (stack-trace-source (vector-ref outcome 5))
+             (and (string? source-file)
+                  (cons source-file source-line)))
          (vector-ref outcome 5))
         (let ((result (vector-ref outcome 1)))
           (if (eq? result undefined-value)
@@ -94,15 +97,14 @@
 (define (evaluate-input source source-file)
   (let ((in (open-input-string source)))
     (port-source?-set! in #t)
-    (if (string? source-file)
-      (set-port-source-name! in source-file))
-    (when source-file
+    (when (string? source-file)
       (set-port-source-name! in source-file))
     (let loop ()
-      (let ((expr (read in)))
-        (unless (eof-object? expr)
-          (evaluate-expression expr)
-          (loop))))))
+      (let ((line (port-line in)))
+        (let ((expr (read in)))
+          (unless (eof-object? expr)
+            (evaluate-expression expr source-file line)
+            (loop)))))))
 
 (define (evaluate-submission source source-file)
   (guard (ex
