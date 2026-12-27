@@ -27,9 +27,6 @@
           (list->vector
            (map object->string (exception-irritants ex))))
          (source (exception-source ex))
-         (display "EXCEPTION SOURCE: ")
-         (write source)
-         (newline)
          (filename
           (if (and (pair? source) (string? (car source)))
               (car source)
@@ -38,6 +35,9 @@
           (if (and (pair? source) (integer? (cdr source)))
               (cdr source)
               #f)))
+    (display "EXCEPTION SOURCE: ")
+    (write source)
+    (newline)
     (display "__KLEE_SCHEME_ERROR__")
     (display
      (json->string
