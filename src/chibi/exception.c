@@ -9,6 +9,14 @@ static sexp klee_exception_source(
     return sexp_exception_source(exn);
 }
 
+static sexp klee_current_stack_trace(
+    sexp ctx,
+    sexp self,
+    sexp_sint_t n
+) {
+    return sexp_get_stack_trace(ctx);
+}
+
 static sexp klee_set_port_source_name(
     sexp ctx,
     sexp self,
@@ -35,6 +43,14 @@ sexp sexp_init_library(
     result = sexp_define_foreign(
         ctx, env, "exception-source", 1, klee_exception_source
     );
+
+    result = sexp_define_foreign(
+        ctx, env, "current-stack-trace", 0, klee_current_stack_trace
+    );
+
+    if (sexp_exceptionp(result)) {
+        return result;
+    }
 
     if (sexp_exceptionp(result)) {
         return result;

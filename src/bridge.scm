@@ -20,13 +20,26 @@
     (write obj out)
     (get-output-string out)))
 
+(define (stack-trace-source trace)
+  (let loop ((frames trace))
+    (if (null? frames)
+        #f
+        (let ((source (cdar frames)))
+          (if (and (pair? source)
+                   (string? (car source))
+                   (integer? (cdr source)))
+              source
+              (loop (cdr frames)))))))
+
 (define (emit-error ex)
   (let* ((kind (exception-kind ex))
          (message (exception-message ex))
          (irritants
           (list->vector
            (map object->string (exception-irritants ex))))
-         (source (exception-source ex))
+         (source
+          (or (exception-source ex)
+              (stack-trace-source (current-stack-trace))))
          (filename
           (if (and (pair? source) (string? (car source)))
               (car source)
@@ -35,9 +48,6 @@
           (if (and (pair? source) (integer? (cdr source)))
               (cdr source)
               #f)))
-    (display "EXCEPTION SOURCE: ")
-    (write source)
-    (newline)
     (display "__KLEE_SCHEME_ERROR__")
     (display
      (json->string
