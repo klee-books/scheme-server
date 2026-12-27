@@ -27,6 +27,9 @@
           (list->vector
            (map object->string (exception-irritants ex))))
          (source (exception-source ex))
+         (display "EXCEPTION SOURCE: ")
+         (write source)
+         (newline)
          (filename
           (if (and (pair? source) (string? (car source)))
               (car source)
