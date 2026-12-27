@@ -37,9 +37,8 @@
          (irritants
           (list->vector
            (map object->string (exception-irritants ex))))
-         (source
-          (or (exception-source ex)
-              (stack-trace-source (current-stack-trace))))
+         (trace (current-stack-trace))
+         (source (exception-source ex))
          (filename
           (if (and (pair? source) (string? (car source)))
               (car source)
@@ -48,6 +47,9 @@
           (if (and (pair? source) (integer? (cdr source)))
               (cdr source)
               #f)))
+    (display "FULL STACK TRACE: ")
+    (write trace)
+    (newline)
     (display "__KLEE_SCHEME_ERROR__")
     (display
      (json->string
