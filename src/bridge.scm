@@ -31,14 +31,9 @@
               source
               (loop (cdr frames)))))))
 
-(define (emit-error ex)
-  (let* ((kind (exception-kind ex))
-         (message (exception-message ex))
-         (irritants
-          (list->vector
-           (map object->string (exception-irritants ex))))
-         (trace (current-stack-trace))
-         (source (exception-source ex))
+(define (emit-error-data kind message irritants source trace)
+  (let* ((source
+          (or source (stack-trace-source trace)))
          (filename
           (if (and (pair? source) (string? (car source)))
               (car source)
@@ -47,9 +42,6 @@
           (if (and (pair? source) (integer? (cdr source)))
               (cdr source)
               #f)))
-    (display "FULL STACK TRACE: ")
-    (write trace)
-    (newline)
     (display "__KLEE_SCHEME_ERROR__")
     (display
      (json->string
@@ -61,16 +53,43 @@
        line)))
     (newline)))
 
+(define (emit-error ex)
+  (emit-error-data
+   (exception-kind ex)
+   (exception-message ex)
+   (list->vector
+    (map object->string (exception-irritants ex)))
+   (exception-source ex)
+   (current-stack-trace)))
+
 (define (evaluate-expression expr)
-  (guard (ex
-          (else
-           (emit-error ex)))
-    (let ((result (eval expr repl-environment)))
-      (if (eq? result undefined-value)
-          (newline)
-          (begin
-            (write result)
-            (newline))))))
+  (let ((outcome
+         (guard (ex
+                 (else
+                  (vector
+                   'error
+                   (exception-kind ex)
+                   (exception-message ex)
+                   (list->vector
+                    (map object->string
+                         (exception-irritants ex)))
+                   (exception-source ex)
+                   (current-stack-trace))))
+           (vector 'success
+                   (eval expr repl-environment)))))
+    (if (eq? (vector-ref outcome 0) 'error)
+        (emit-error-data
+         (vector-ref outcome 1)
+         (vector-ref outcome 2)
+         (vector-ref outcome 3)
+         (vector-ref outcome 4)
+         (vector-ref outcome 5))
+        (let ((result (vector-ref outcome 1)))
+          (if (eq? result undefined-value)
+              (newline)
+              (begin
+                (write result)
+                (newline)))))))
 
 (define (evaluate-input source source-file)
   (let ((in (open-input-string source)))
