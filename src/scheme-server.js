@@ -166,14 +166,12 @@ export async function initialize(vfs) {
         },
 
         print(text) {
-    console.log("PRINT CALLBACK:", JSON.stringify(text));
-
-    if (pendingSubmission) {
-        pendingSubmission.output.push(text);
-    } else {
-        console.log(text);
-    }
-},
+            if (pendingSubmission) {
+                pendingSubmission.output.push(text);
+            } else {
+                console.log(text);
+            }
+        },
 
         printErr(text) {
             console.error(text);
