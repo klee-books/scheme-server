@@ -1,14 +1,5 @@
 #include <chibi/eval.h>
 
-static sexp klee_exception_source(
-    sexp ctx,
-    sexp self,
-    sexp_sint_t n,
-    sexp exn
-) {
-    return sexp_exception_source(exn);
-}
-
 static sexp klee_current_stack_trace(
     sexp ctx,
     sexp self,
@@ -41,16 +32,8 @@ sexp sexp_init_library(
     sexp result;
 
     result = sexp_define_foreign(
-        ctx, env, "exception-source", 1, klee_exception_source
-    );
-
-    result = sexp_define_foreign(
         ctx, env, "current-stack-trace", 0, klee_current_stack_trace
     );
-
-    if (sexp_exceptionp(result)) {
-        return result;
-    }
 
     if (sexp_exceptionp(result)) {
         return result;
